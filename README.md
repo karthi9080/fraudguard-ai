@@ -159,7 +159,8 @@ Why this model: Amazon Ergo needs ~626 GB (about eight 80 GB GPUs), and 4-bit AW
 ### 6.2 Push the kit to VM1–VM5 (laptop)
 
 ```bash
-zip -r fraudguard.zip fraudguard -x 'fraudguard/.venv/*' 'fraudguard/data/*'
+git clone https://github.com/karthi9080/fraudguard-ai fraudguard   # the folder must be named fraudguard
+zip -r fraudguard.zip fraudguard -x "fraudguard/.venv/*" "fraudguard/data/*" "fraudguard/.git/*"
 unzip -p fraudguard.zip deploy/push_all.sh > push_all.sh
 bash push_all.sh fraudguard.zip
 ```
