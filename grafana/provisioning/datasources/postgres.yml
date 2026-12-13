@@ -1,0 +1,15 @@
+apiVersion: 1
+datasources:
+  - name: FraudGuard Postgres
+    uid: fraudguard-pg
+    type: grafana-postgresql-datasource
+    url: postgres:5432
+    user: fraudguard
+    isDefault: true
+    secureJsonData:
+      password: $POSTGRES_PASSWORD
+    jsonData:
+      database: fraudguard
+      sslmode: disable
+      postgresVersion: 1600
+      timeInterval: 10s

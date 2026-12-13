@@ -1,0 +1,34 @@
+{
+  "type": "record",
+  "name": "ScoredTransaction",
+  "namespace": "fraudguard",
+  "doc": "One transaction after the Phase 3b scorer. Written to txn.scored (all rows) and txn.review (score >= review threshold).",
+  "fields": [
+    {"name": "event_id",        "type": "string"},
+    {"name": "transaction_id",  "type": "string"},
+    {"name": "account_id",      "type": "string"},
+    {"name": "source",          "type": "string"},
+    {"name": "event_time",      "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "ingest_time",     "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "scored_time",     "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "amount",          "type": "double"},
+    {"name": "merchant_name",   "type": ["null", "string"], "default": null},
+    {"name": "category",        "type": ["null", "string"], "default": null},
+    {"name": "scenario_id",     "type": ["null", "string"], "default": null},
+    {"name": "is_fraud_label",  "type": ["null", "int"],    "default": null, "doc": "ground truth for replayed rows; NEVER used for scoring"},
+    {"name": "fraud_score",     "type": "double", "doc": "XGBoost probability-like score, 0..1"},
+    {"name": "risk_level",      "type": {"type": "enum", "name": "RiskLevel", "symbols": ["LOW", "REVIEW", "HIGH"]}},
+    {"name": "anomaly_score",   "type": "double", "doc": "Isolation Forest score (label-free); higher = more unusual"},
+    {"name": "is_anomaly",      "type": "boolean"},
+    {"name": "top_reasons",     "type": {"type": "array", "items": {
+        "type": "record", "name": "Reason", "fields": [
+          {"name": "feature",      "type": "string"},
+          {"name": "value",        "type": ["null", "double"], "default": null},
+          {"name": "contribution", "type": "double", "doc": "SHAP contribution in log-odds; > 0 pushes toward fraud"}
+        ]}}},
+    {"name": "features",        "type": {"type": "map", "values": ["null", "double"]}},
+    {"name": "model_version",   "type": "string"},
+    {"name": "review_threshold","type": "double"},
+    {"name": "high_threshold",  "type": "double"}
+  ]
+}

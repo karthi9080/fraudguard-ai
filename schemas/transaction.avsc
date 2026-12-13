@@ -1,0 +1,26 @@
+{
+  "type": "record",
+  "name": "Transaction",
+  "namespace": "fraudguard",
+  "doc": "Canonical FraudGuard transaction. Amount: positive = money leaving the account.",
+  "fields": [
+    {"name": "schema_version", "type": "int", "default": 1},
+    {"name": "event_id", "type": "string"},
+    {"name": "source", "type": {"type": "enum", "name": "Source", "symbols": ["plaid", "replay"]}},
+    {"name": "account_id", "type": "string"},
+    {"name": "transaction_id", "type": "string"},
+    {"name": "pending_transaction_id", "type": ["null", "string"], "default": null},
+    {"name": "is_pending", "type": "boolean", "default": false},
+    {"name": "event_time", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "ingest_time", "type": {"type": "long", "logicalType": "timestamp-millis"}},
+    {"name": "amount", "type": "double"},
+    {"name": "currency", "type": "string", "default": "USD"},
+    {"name": "merchant_name", "type": ["null", "string"], "default": null},
+    {"name": "category", "type": ["null", "string"], "default": null},
+    {"name": "payment_channel", "type": ["null", "string"], "default": null},
+    {"name": "lat", "type": ["null", "double"], "default": null},
+    {"name": "lon", "type": ["null", "double"], "default": null},
+    {"name": "is_fraud_label", "type": ["null", "int"], "default": null},
+    {"name": "scenario_id", "type": ["null", "string"], "default": null}
+  ]
+}

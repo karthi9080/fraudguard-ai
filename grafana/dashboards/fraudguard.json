@@ -1,0 +1,495 @@
+{
+ "uid": "fraudguard-ops",
+ "title": "FraudGuard: pipeline and agents",
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "10s",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "timezone": "browser",
+ "tags": [
+  "fraudguard"
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "title": "Transactions scored",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT count(*) AS scored FROM scored_txn WHERE $__timeFilter(scored_time)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 2,
+   "title": "Flagged (review + high)",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 4,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT count(*) FILTER (WHERE risk_level <> 'LOW') AS flagged FROM scored_txn WHERE $__timeFilter(scored_time)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 3,
+   "title": "Review rate",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT 100.0 * count(*) FILTER (WHERE risk_level <> 'LOW') / nullif(count(*),0) AS review_rate FROM scored_txn WHERE $__timeFilter(scored_time)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 4,
+   "title": "Cases waiting for agents",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT count(*) AS waiting FROM cases WHERE status IN ('OPEN','INVESTIGATING')"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 5,
+   "title": "Cases decided by agents",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT count(*) AS done FROM cases WHERE agent_done_at IS NOT NULL AND $__timeFilter(agent_done_at)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 6,
+   "title": "Agent time per case (median)",
+   "type": "stat",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY agent_seconds) AS seconds FROM cases WHERE agent_mode <> 'rules' AND $__timeFilter(agent_done_at)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 7,
+   "title": "Throughput (per minute)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT $__timeGroupAlias(scored_time, 1m), count(*) AS scored, count(*) FILTER (WHERE risk_level <> 'LOW') AS flagged FROM scored_txn WHERE $__timeFilter(scored_time) GROUP BY 1 ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 8,
+   "title": "Latency: ingest \u2192 scored",
+   "type": "timeseries",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT $__timeGroupAlias(scored_time, 1m), percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM scored_time - ingest_time)) AS p50, percentile_cont(0.95) WITHIN GROUP (ORDER BY extract(epoch FROM scored_time - ingest_time)) AS p95 FROM scored_txn WHERE ingest_time IS NOT NULL AND $__timeFilter(scored_time) GROUP BY 1 ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 9,
+   "title": "Agent verdicts (per 5 min)",
+   "type": "timeseries",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT $__timeGroupAlias(agent_done_at, 5m), count(*) FILTER (WHERE agent_verdict='BLOCK') AS \"BLOCK\", count(*) FILTER (WHERE agent_verdict='MONITOR') AS \"MONITOR\", count(*) FILTER (WHERE agent_verdict='ALLOW') AS \"ALLOW\" FROM cases WHERE agent_done_at IS NOT NULL AND $__timeFilter(agent_done_at) GROUP BY 1 ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "stacking": {
+       "mode": "normal"
+      },
+      "fillOpacity": 70
+     }
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 10,
+   "title": "Agent queue and time",
+   "type": "timeseries",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 12,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT $__timeGroupAlias(agent_done_at, 1m), percentile_cont(0.5) WITHIN GROUP (ORDER BY agent_seconds) AS p50_seconds, percentile_cont(0.95) WITHIN GROUP (ORDER BY agent_seconds) AS p95_seconds, avg(extract(epoch FROM agent_done_at - opened_at)) AS wait_plus_work_seconds FROM cases WHERE agent_done_at IS NOT NULL AND $__timeFilter(agent_done_at) GROUP BY 1 ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 11,
+   "title": "Model quality vs labels (replayed data, selected time range)",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 20,
+    "w": 12,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT count(*) FILTER (WHERE is_fraud_label = 1) AS frauds,\n  count(*) FILTER (WHERE is_fraud_label = 1 AND risk_level <> 'LOW') AS caught,\n  count(*) FILTER (WHERE is_fraud_label = 0 AND risk_level <> 'LOW') AS false_alarms,\n  round(100.0 * count(*) FILTER (WHERE is_fraud_label = 1 AND risk_level <> 'LOW') / nullif(count(*) FILTER (WHERE is_fraud_label = 1), 0), 1) AS recall_pct,\n  round(100.0 * count(*) FILTER (WHERE is_fraud_label = 1 AND risk_level <> 'LOW') / nullif(count(*) FILTER (WHERE risk_level <> 'LOW' AND is_fraud_label IS NOT NULL), 0), 1) AS precision_pct\nFROM scored_txn WHERE is_fraud_label IS NOT NULL AND $__timeFilter(scored_time)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 12,
+   "title": "Agent verdict vs truth (a case is fraud if any of its transactions is)",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 20,
+    "w": 12,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "WITH c AS (\n  SELECT cs.case_id, cs.agent_verdict, cs.agent_mode, max(s.is_fraud_label) AS is_fraud\n  FROM cases cs JOIN case_txns ct USING (case_id) JOIN scored_txn s USING (event_id)\n  WHERE cs.agent_verdict IS NOT NULL AND s.is_fraud_label IS NOT NULL AND $__timeFilter(cs.agent_done_at)\n  GROUP BY 1, 2, 3)\nSELECT agent_verdict AS verdict, agent_mode AS mode, count(*) AS cases, sum(is_fraud) AS truly_fraud,\n       count(*) - sum(is_fraud) AS truly_legit, round(100.0 * sum(is_fraud) / count(*), 1) AS fraud_pct\nFROM c GROUP BY 1, 2 ORDER BY 1, 2"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 13,
+   "title": "Risk level by source",
+   "type": "barchart",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 25,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT source || ' ' || risk_level AS bucket, count(*) AS n FROM scored_txn WHERE $__timeFilter(scored_time) GROUP BY 1 ORDER BY 1"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  },
+  {
+   "id": 14,
+   "title": "Most-flagged merchants",
+   "type": "table",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "fraudguard-pg"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 25,
+    "w": 12,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "fraudguard-pg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT merchant_name, count(*) FILTER (WHERE risk_level <> 'LOW') AS flagged, count(DISTINCT account_id) FILTER (WHERE risk_level <> 'LOW') AS cards, count(*) AS total FROM scored_txn WHERE $__timeFilter(scored_time) GROUP BY 1 HAVING count(*) FILTER (WHERE risk_level <> 'LOW') > 0 ORDER BY 2 DESC LIMIT 15"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {}
+  }
+ ]
+}
